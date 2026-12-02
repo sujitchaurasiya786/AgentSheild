@@ -221,3 +221,22 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AgentShield local data and credentials
+.env.*
+!.env.example
+*.sql
+*.sql.gz
+*.sql.zip
+*.dump
+*.bak
+*.tmp
+*.temp
+*.pem
+*.key
+*.pfx
+*.p12
+*~
+/secrets/
+/credentials/
+/staticfiles/
