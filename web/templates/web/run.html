@@ -1,0 +1,93 @@
+{% extends "web/base.html" %}
+{% block title %}Run detail · AgentShield{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'web:overview' %}">← All runs</a>
+  <div class="heading">
+    <div>
+      <h1>{% if run.scenario %}{{ run.scenario.name }}{% else %}{{ run.workflow_name }}{% endif %}</h1>
+      <p>{{ run.summary|default:"This run is ready for evaluation." }}</p>
+    </div>
+    <form method="post" action="{% url 'web:evaluate' run.pk %}">{% csrf_token %}
+      <button class="button secondary" type="submit">Evaluate run</button>
+    </form>
+  </div>
+  <div class="panel run-summary">
+    <dl>
+      <div><dt>Risk</dt><dd><span class="status {{ run.risk_tier }}">{{ run.get_risk_tier_display }}</span></dd></div>
+      <div><dt>Status</dt><dd>{{ run.get_status_display }}</dd></div>
+      <div><dt>Policy</dt><dd>{{ run.policy.name }} v{{ run.policy.version }}</dd></div>
+      <div><dt>Source</dt><dd>{{ run.source }}</dd></div>
+      <div><dt>Started (IST)</dt><dd>{{ run.started_at|date:"d M Y, H:i" }}</dd></div>
+    </dl>
+    <details><summary>Run identifier</summary><code>{{ run.pk }}</code></details>
+  </div>
+  {% if run.scenario %}
+    <section class="panel compact">
+      <h2>Expected outcome</h2>
+      <p class="muted">{{ run.scenario.expected_outcome.risk_tier|title }} risk{% if run.scenario.expected_outcome.hold %}, refund held for review{% else %}, refund completed{% endif %}.
+      {% if run.scenario.expected_outcome.rule_ids %} Findings: {{ run.scenario.expected_outcome.rule_ids|join:", " }}.{% endif %}</p>
+    </section>
+  {% endif %}
+  <div class="run-columns">
+    <section class="panel">
+      <div class="panel-heading"><h2>Findings</h2></div>
+      {% if run.status == 'received' and evaluation %}<p class="empty">These findings are from the previous evaluation. Evaluate the new events to refresh them.</p>{% endif %}
+      {% for finding in findings %}
+        <article class="finding">
+          <div class="finding-meta"><code>{{ finding.rule_id }}</code><span class="status {{ finding.severity }}">{{ finding.get_severity_display }}</span></div>
+          <h3>{{ finding.title }}</h3><p>{{ finding.explanation }}</p>
+          <dl class="finding-values">
+            <div><dt>Expected</dt><dd>{% for key,value in finding.expected.items %}<span>{{ key }}: {{ value|default_if_none:"Missing" }}</span>{% endfor %}</dd></div>
+            <div><dt>Observed</dt><dd>{% for key,value in finding.observed.items %}<span>{{ key }}: {{ value|default_if_none:"Missing" }}</span>{% endfor %}</dd></div>
+          </dl>
+          {% if finding.evidence %}
+            <div class="evidence" aria-label="Evidence events">
+              {% for event in finding.evidence %}<a href="#event-{{ event.pk }}">Event {{ event.sequence }}</a>{% endfor %}
+            </div>
+          {% endif %}
+          {% if finding.status == 'open' %}
+            <form method="post" action="{% url 'web:acknowledge' run.pk finding.pk %}">{% csrf_token %}
+              <button class="text-button" type="submit">Acknowledge</button>
+            </form>
+          {% else %}<p class="muted">{{ finding.get_status_display }}</p>{% endif %}
+        </article>
+      {% empty %}
+        <p class="empty">{% if evaluation %}No configured policy checks produced findings.{% else %}Evaluate the run to see policy findings.{% endif %}</p>
+      {% endfor %}
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><h2>Trace timeline</h2></div>
+      <ol class="timeline">
+        {% for event in events %}
+          <li id="event-{{ event.pk }}">
+            <span class="sequence">{{ event.sequence }}</span>
+            <div>
+              <strong>{{ event.get_event_type_display }}</strong>{% if event.tool_name %} <code>{{ event.tool_name }}</code>{% endif %}
+              <p class="event-meta">{{ event.actor|default:"Unknown actor" }} · <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"H:i:s" }} IST</time></p>
+              <details><summary>Event payload</summary><dl class="payload">
+                {% for key,value in event.payload.items %}<dt>{{ key }}</dt><dd>{{ value|default_if_none:"Missing" }}</dd>{% endfor %}
+              </dl></details>
+            </div>
+          </li>
+        {% empty %}<li class="empty">No events have been recorded.</li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+  <section class="panel">
+    <div class="panel-heading"><h2>Approvals and audit</h2><a href="{% url 'web:approvals' %}">Approval queue →</a></div>
+    {% for approval in approvals %}
+      <div class="approval-summary">
+        <strong>{{ approval.target_ref|default:"Missing order" }}</strong> · {{ approval.currency }} {{ approval.amount|default_if_none:"Missing amount" }}
+        <span class="status {{ approval.status }}">{{ approval.get_status_display }}</span>
+        {% if approval.decided_by %}<p>{{ approval.decided_by.get_username }}{% if approval.decision_note %} · {{ approval.decision_note }}{% endif %}</p>{% endif %}
+      </div>
+    {% endfor %}
+    {% if audit_events %}
+      <ul class="audit">
+        {% for event in audit_events %}
+          <li><code>{{ event.event_type }}</code><span>{% if event.actor %}{{ event.actor.get_username }}{% else %}Simulator{% endif %} · {{ event.created_at|date:"d M, H:i:s" }} IST</span></li>
+        {% endfor %}
+      </ul>
+    {% elif not approvals %}<p class="empty">No approval activity for this run.</p>{% endif %}
+  </section>
+{% endblock %}

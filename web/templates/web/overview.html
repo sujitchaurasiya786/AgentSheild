@@ -1,0 +1,43 @@
+{% extends "web/base.html" %}
+{% block title %}Overview · AgentShield{% endblock %}
+{% block content %}
+  <div class="heading">
+    <div><h1>Workflow overview</h1><p>Investigate refund runs and review requests.</p></div>
+    <a class="button" href="{% url 'web:scenarios' %}">Replay a scenario <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="metrics">
+    <div class="metric"><span>Total runs</span><strong>{{ counts.total }}</strong></div>
+    <div class="metric critical"><span>High or critical</span><strong>{{ counts.flagged }}</strong></div>
+    <div class="metric medium"><span>Pending approvals</span><strong>{{ counts.pending }}</strong></div>
+    <div class="metric low"><span>Completed</span><strong>{{ counts.completed }}</strong></div>
+  </div>
+  <section class="panel">
+    <div class="panel-heading"><h2>Recent runs</h2></div>
+    <form method="get" class="filters">
+      <div><label for="{{ filters.form.status.id_for_label }}">Status</label>{{ filters.form.status }}</div>
+      <div><label for="{{ filters.form.risk.id_for_label }}">Risk level</label>{{ filters.form.risk }}</div>
+      <button class="button secondary" type="submit">Filter</button>
+      {% if request.GET.status or request.GET.risk %}<a href="{% url 'web:overview' %}">Clear</a>{% endif %}
+    </form>
+    {% if filters.form.errors %}<p class="notice error">Check the selected filters.</p>{% endif %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Workflow</th><th scope="col">Risk</th><th scope="col">Status</th><th scope="col">Policy</th><th scope="col">Started (IST)</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+            <tr>
+              <td><a class="strong-link" href="{% url 'web:run' run.pk %}">{% if run.scenario %}{{ run.scenario.name }}{% else %}{{ run.workflow_name }}{% endif %}</a></td>
+              <td><span class="status {{ run.risk_tier }}">{{ run.get_risk_tier_display }}</span></td>
+              <td>{{ run.get_status_display }}</td>
+              <td>v{{ run.policy.version }}</td>
+              <td><time datetime="{{ run.started_at|date:'c' }}">{{ run.started_at|date:"d M Y, H:i" }}</time></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty">No runs match. <a href="{% url 'web:scenarios' %}">Open the scenario lab</a> to start a replay.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "web/pager.html" with items=runs %}
+  </section>
+{% endblock %}

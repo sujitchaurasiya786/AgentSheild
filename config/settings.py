@@ -31,6 +31,11 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "accounts",
+    "core",
+    "runs",
+    "policies",
+    "reviews",
+    "web",
 ]
 
 MIDDLEWARE = [
@@ -86,6 +91,9 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "web:login"
+LOGIN_REDIRECT_URL = "web:overview"
+LOGOUT_REDIRECT_URL = "web:login"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -103,6 +111,7 @@ CORS_ALLOWED_ORIGINS = comma_separated("CORS_ALLOWED_ORIGINS")
 CORS_URLS_REGEX = r"^/api/"
 
 REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "core.errors.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.NamespaceVersioning",
@@ -114,4 +123,9 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "AgentShield API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "RunStatus": "runs.models.Run.Status",
+        "FindingStatus": "policies.models.Finding.Status",
+        "ApprovalStatus": "reviews.models.ApprovalRequest.Status",
+    },
 }

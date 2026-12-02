@@ -1,0 +1,54 @@
+{% load static tz %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111d24">
+  <title>{% block title %}AgentShield{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'web/console.css' %}">
+  <script src="{% static 'web/console.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to main content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="{% url 'web:overview' %}"><span class="brand-mark" aria-hidden="true"></span>AgentShield</a>
+      {% if workspace %}
+        <div class="workspace"><span class="workspace-mark" aria-hidden="true">SA</span><span>{{ workspace.name }}</span></div>
+        <nav aria-label="Workspace">
+          <a href="{% url 'web:overview' %}" {% if section == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+          <a href="{% url 'web:scenarios' %}" {% if section == 'scenarios' %}aria-current="page"{% endif %}>Scenario lab</a>
+          <a href="{% url 'web:approvals' %}" {% if section == 'approvals' %}aria-current="page"{% endif %}>Approval queue</a>
+          <a href="{% url 'web:policy' %}" {% if section == 'policy' %}aria-current="page"{% endif %}>Refund policy</a>
+        </nav>
+      {% endif %}
+      <div class="sidebar-bottom">
+        <a href="{% url 'v1:swagger' %}">API documentation <span aria-hidden="true">↗</span></a>
+        {% if user.is_authenticated %}
+          <form action="{% url 'web:logout' %}" method="post">{% csrf_token %}
+            <button class="side-button" type="submit">Sign out <span aria-hidden="true">↗</span></button>
+          </form>
+        {% endif %}
+      </div>
+    </aside>
+
+    <main id="content" class="main">
+      {% if workspace %}
+        <header class="topbar">
+          <span class="environment">Simulator</span>
+          <span>{{ member.get_role_display }} · {{ user.get_username }}</span>
+        </header>
+      {% endif %}
+      <div class="content">
+        <div aria-live="polite">
+          {% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}
+        </div>
+        {% timezone workspace.timezone|default:"Asia/Kolkata" %}
+          {% block content %}{% endblock %}
+        {% endtimezone %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>

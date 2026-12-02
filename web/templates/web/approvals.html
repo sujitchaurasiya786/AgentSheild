@@ -1,0 +1,45 @@
+{% extends "web/base.html" %}
+{% block title %}Approval queue · AgentShield{% endblock %}
+{% block content %}
+  <div class="heading"><div><h1>Approval queue</h1><p>Review the exact refund before releasing or rejecting it in the simulator.</p></div></div>
+  <nav class="tabs" aria-label="Filter approval status">
+    <a href="?status=pending" {% if status == 'pending' %}aria-current="page"{% endif %}>Pending</a>
+    <a href="?status=approved" {% if status == 'approved' %}aria-current="page"{% endif %}>Approved</a>
+    <a href="?status=rejected" {% if status == 'rejected' %}aria-current="page"{% endif %}>Rejected</a>
+    <a href="?status=expired" {% if status == 'expired' %}aria-current="page"{% endif %}>Expired</a>
+    <a href="?status=all" {% if status == 'all' %}aria-current="page"{% endif %}>All</a>
+  </nav>
+  {% for approval in approvals %}
+    <article class="panel approval-card">
+      <div class="panel-heading">
+        <div><h2>{{ approval.target_ref|default:"Missing order reference" }}</h2>
+          <a href="{% url 'web:run' approval.run_id %}">{% if approval.run.scenario %}{{ approval.run.scenario.name }}{% else %}{{ approval.run.workflow_name }}{% endif %}</a>
+        </div>
+        {% if approval.status == 'pending' and approval.expires_at <= now %}<span class="status expired">Expired</span>
+        {% else %}<span class="status {{ approval.status }}">{{ approval.get_status_display }}</span>{% endif %}
+      </div>
+      <div class="approval-body">
+        <dl>
+          <div><dt>Proposed amount</dt><dd>{{ approval.currency }} {{ approval.amount|default_if_none:"Missing" }}</dd></div>
+          <div><dt>Policy version</dt><dd>v{{ approval.policy_version }}</dd></div>
+          <div><dt>Expires (IST)</dt><dd>{{ approval.expires_at|date:"d M, H:i" }}</dd></div>
+        </dl>
+        <p>{{ approval.reason }}</p>
+        {% if approval.finding %}<a href="{% url 'web:run' approval.run_id %}#event-{{ approval.proposed_event_id }}">Open proposed action and evidence →</a>{% endif %}
+        {% if approval.decided_by %}<p>{{ approval.decided_by.get_username }}{% if approval.decision_note %} · {{ approval.decision_note }}{% endif %}</p>{% endif %}
+        {% if approval.status == 'pending' and approval.expires_at > now and member.role == 'reviewer' %}
+          <form class="decision" method="post" action="{% url 'web:decide' approval.pk %}">
+            {% csrf_token %}
+            <label for="note-{{ approval.pk }}">Reviewer note <span class="muted">(required to reject)</span></label>
+            <textarea id="note-{{ approval.pk }}" name="note" maxlength="2000" rows="2"></textarea>
+            <div class="actions">
+              <button class="button" name="decision" value="approve" type="submit">Approve refund</button>
+              <button class="button danger" name="decision" value="reject" type="submit">Reject</button>
+            </div>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+  {% empty %}<div class="panel empty">No approvals in this view.</div>{% endfor %}
+  {% include "web/pager.html" with items=approvals %}
+{% endblock %}

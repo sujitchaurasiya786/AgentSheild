@@ -1,0 +1,21 @@
+{% extends "web/base.html" %}
+{% block title %}Refund policy · AgentShield{% endblock %}
+{% block content %}
+  <div class="heading"><div><h1>Refund policy</h1><p>Review the checks and thresholds used by the evaluator.</p></div></div>
+  {% if policy %}
+    <section class="panel run-summary">
+      <dl>
+        <div><dt>Active version</dt><dd>v{{ policy.version }}</dd></div>
+        <div><dt>Automatic approval cap</dt><dd>{{ policy.rules.currency }} {{ policy.rules.auto_approval_cap }}</dd></div>
+        <div><dt>Customer consent</dt><dd>{{ policy.rules.require_consent|yesno:"Required,Optional" }}</dd></div>
+        <div><dt>Approval lifetime</dt><dd>{{ policy.rules.approval_ttl_minutes }} minutes</dd></div>
+      </dl>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><h2>Evaluation rules</h2></div>
+      <ul class="rule-list">
+        {% for rule_id,title in rules %}<li><code>{{ rule_id }}</code><span>{{ title }}</span></li>{% endfor %}
+      </ul>
+    </section>
+  {% else %}<div class="panel empty">No active policy is configured.</div>{% endif %}
+{% endblock %}

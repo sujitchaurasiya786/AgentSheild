@@ -1,0 +1,30 @@
+{% extends "web/base.html" %}
+{% block title %}Scenario lab · AgentShield{% endblock %}
+{% block content %}
+  <div class="heading"><div><h1>Scenario lab</h1><p>Replay a fictional refund workflow and compare it with the expected outcome.</p></div></div>
+  <div class="scenario-grid">
+    {% for scenario in scenarios %}
+      <article class="panel scenario">
+        <div class="scenario-body">
+          <span class="status {{ scenario.expected_outcome.risk_tier }}">{{ scenario.expected_outcome.risk_tier|title }} risk expected</span>
+          <h2>{{ scenario.name }}</h2>
+          <p>{{ scenario.description }}</p>
+          <details><summary>Trace preview</summary>
+            <ol>
+              {% for event in scenario.seed_trace %}<li>{{ event.event_type }}{% if event.tool_name %} · <code>{{ event.tool_name }}</code>{% endif %}</li>{% endfor %}
+            </ol>
+          </details>
+          {% if scenario.expected_outcome.rule_ids %}
+            <p class="scenario-rules">Expected findings <span>{{ scenario.expected_outcome.rule_ids|join:", " }}</span></p>
+          {% else %}
+            <p class="scenario-rules">Expected outcome <span>Completed with no findings</span></p>
+          {% endif %}
+        </div>
+        <form action="{% url 'web:replay' scenario.slug %}" method="post">
+          {% csrf_token %}<button class="button" type="submit">Replay scenario <span aria-hidden="true">→</span></button>
+        </form>
+      </article>
+    {% empty %}<p class="empty">No scenarios are available for this workspace.</p>{% endfor %}
+  </div>
+  <p class="simulation-note">Replays use fictional data and a simulated refund tool. A connected payment system would need to enforce its own approval checks.</p>
+{% endblock %}
